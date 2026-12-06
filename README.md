@@ -1,6 +1,6 @@
 # IncidentClassifier
 
-**Enlace para el programa: https://dashboard.render.com/web/srv-dcae2dek1f9s739mjn90/deploys/dep-dcaemh97lnhs73b98ki0?r=2026-12-06%4004%3A56%3A41%7E2026-12-06%4005%3A00%3A21 **
+**Enlace para el programa: [https://dashboard.render.com/web/srv-dcae2dek1f9s739mjn90/deploys/dep-dcaemh97lnhs73b98ki0?r=2026-12-06%4004%3A56%3A41%7E2026-12-06%4005%3A00%3A21 ](https://incidentclassifier.onrender.com/)**
 
 **Triaje automático de fallas en planta industrial con IA.** Los supervisores de piso describen una falla en lenguaje natural ("se paró la llenadora de la línea 2, huele a quemado") y el sistema la convierte en un registro estructurado: línea, equipo, categoría, severidad, si la línea está detenida y la acción inmediata recomendada. Todo queda guardado y auditado en SQL.
 
