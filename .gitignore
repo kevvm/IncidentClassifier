@@ -1,0 +1,10 @@
+node_modules/
+*.db
+
+# Variables de entorno: contienen la API key, nunca se suben
+.env
+.env.*
+!.env.example
+
+# Configuración local de Claude Code
+.claude/settings.local.json
