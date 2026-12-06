@@ -5,7 +5,9 @@ services:
     name: incidentclassifier
     runtime: node
     plan: free
-    buildCommand: npm ci
+    # sqlite3 se compila en el servidor: el binario precompilado exige GLIBC 2.38,
+    # que la imagen de Render no tiene ("GLIBC_2.38 not found").
+    buildCommand: npm ci --build-from-source=sqlite3
     startCommand: npm start
     healthCheckPath: /api/salud
     autoDeploy: true
