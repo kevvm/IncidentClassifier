@@ -122,10 +122,7 @@ El esquema completo está en [`sql/schema.sql`](sql/schema.sql) y se crea autom�
 | `GET` | `/api/kpis` | Indicadores: abiertas, paros activos, críticas, latencia y tasa de éxito de la IA |
 | `POST` | `/api/incidencias/procesar` | Clasifica un reporte con IA y lo guarda. Body: `{ "reporte": "texto" }` |
 | `PATCH` | `/api/incidencias/:id` | Cambia el estado. Body: `{ "estado": "En revisión" }` |
-<<<<<<< HEAD
 | `GET` | `/api/salud` | Chequeo de salud (base de datos y configuración de IA), usado por Render |
-=======
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 
 Códigos de respuesta: `201` creado, `400` datos inválidos, `404` incidencia inexistente, `502` fallo de la IA (controlado, con un mensaje que explica la causa), `503` falta configurar la API key.
 
@@ -135,11 +132,7 @@ Códigos de respuesta: `201` creado, `400` datos inválidos, `404` incidencia in
 
 ### Requisitos
 
-<<<<<<< HEAD
 - [Node.js](https://nodejs.org/) 20 o superior (usa `fetch` nativo)
-=======
-- [Node.js](https://nodejs.org/) 18 o superior (usa `fetch` nativo)
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 - Una API key gratuita de [Google AI Studio](https://aistudio.google.com/apikey)
 
 ### Pasos
@@ -177,10 +170,7 @@ Abre **http://localhost:3000** en el navegador. La base de datos `incidencias.db
 | `PORT` | Puerto del servidor | `3000` |
 | `AI_MODEL` | Modelo de Gemini a usar | `gemini-3.5-flash` |
 | `AI_MODEL_RESPALDO` | Modelo que se usa si el principal está saturado o no responde | `gemini-3.5-flash-lite` |
-<<<<<<< HEAD
 | `DB_PATH` | Ruta del archivo SQLite (útil con un disco persistente en la nube) | `./incidencias.db` |
-=======
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 
 ### Solución de problemas
 
@@ -195,7 +185,6 @@ Abre **http://localhost:3000** en el navegador. La base de datos `incidencias.db
 
 ---
 
-<<<<<<< HEAD
 ## Despliegue en Render
 
 El repositorio incluye un [`render.yaml`](render.yaml) (Blueprint) que configura el servicio automáticamente: instala con `npm ci`, arranca con `npm start` y vigila `/api/salud`.
@@ -213,8 +202,6 @@ Cada push a `main` vuelve a desplegar la app automáticamente.
 
 ---
 
-=======
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 ## Estructura del proyecto
 
 ```
@@ -231,10 +218,7 @@ IncidentClassifier/
 │   ├── aiService.js    # Integración con Gemini y validación del contrato JSON
 │   └── db.js           # Conexión a SQLite e inicialización del esquema
 ├── .env.example        # Plantilla de variables de entorno
-<<<<<<< HEAD
 ├── render.yaml         # Configuración de despliegue en Render
-=======
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 └── package.json
 ```
 
@@ -257,12 +241,8 @@ IncidentClassifier/
 - [x] Tarjetas de KPIs en tiempo real y filtros por severidad y estado
 - [x] README profesional
 - [x] Guía de usuario para supervisores de planta ([`docs/guia-usuario.md`](docs/guia-usuario.md))
-<<<<<<< HEAD
 - [x] Configuración de despliegue en Render ([`render.yaml`](render.yaml))
 - [ ] Base de datos persistente en la nube (disco de Render o PostgreSQL)
-=======
-- [ ] Despliegue en nube gratuita (Render o Railway)
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19
 - [ ] Pruebas automatizadas de la API
 
 ---

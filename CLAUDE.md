@@ -28,9 +28,5 @@ Aplicación web operativa para una planta de manufactura industrial. Automatiza 
 - [x] Agregar tarjetas de KPIs en tiempo real en el frontend (total incidencias, paros activos, latencia promedio de IA) y filtro por severidad/estado.
 - [x] Crear `docs/guia-usuario.md` (manual breve para supervisores de planta no técnicos).
 - [x] Redactar un `README.md` profesional con el problema operativo, impacto medible, diagrama de arquitectura y pasos de instalación.
-<<<<<<< HEAD
 - [x] Preparar despliegue en nube gratuita: `render.yaml` (Blueprint), chequeo `/api/salud` y `DB_PATH` configurable.
 - [ ] Base de datos persistente en la nube (el disco del plan gratuito de Render se borra en cada despliegue).
-=======
-- [ ] Preparar despliegue en nube gratuita (ej. Render o Railway).
->>>>>>> 340f56212d79e584d94e1242a62415767c47db19

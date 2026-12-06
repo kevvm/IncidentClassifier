@@ -24,6 +24,14 @@ function registrarLogIA({ incidenciaId = null, modelo = MODELO, latenciaMs = 0, 
   );
 }
 
+// Chequeo de salud para la plataforma de despliegue (Render reinicia el servicio si falla).
+app.get('/api/salud', (req, res) => {
+  db.get('SELECT 1 AS ok', [], (err) => {
+    if (err) return res.status(503).json({ estado: 'error', detalle: 'Base de datos no disponible' });
+    res.json({ estado: 'ok', modelo: MODELO, ia_configurada: apiKeyConfigurada() });
+  });
+});
+
 // 1. Obtener todas las incidencias (priorizando Críticas y Altas)
 app.get('/api/incidencias', (req, res) => {
   const sql = `
