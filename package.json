@@ -1,10 +1,11 @@
 {
   "name": "incidentclassifier",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Clasificador de incidencias industriales con IA (Gemini), Express y SQLite.",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/server.js",
+    "dev": "node --watch-path=src --watch-path=.env src/server.js"
   },
   "repository": {
     "type": "git",
@@ -14,6 +15,9 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "bugs": {
     "url": "https://github.com/kevvm/IncidentClassifier/issues"
   },

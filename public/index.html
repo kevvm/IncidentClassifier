@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Incidencias · IncidentClassifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f4f1;
+      --surface: #ffffff;
+      --surface-2: #f8f8f6;
+      --border: #dcddd7;
+      --text: #1b1d1a;
+      --text-2: #5b5f57;
+      --text-3: #8a8e85;
+      --accent: #e8a317;          /* amarillo de seguridad industrial */
+      --accent-ink: #1b1d1a;
+      --focus: #2563eb;
+
+      --sev-critica: #d92d20;
+      --sev-alta: #ea7a0c;
+      --sev-media: #c9a20a;
+      --sev-baja: #3f8f5a;
+      --sev-critica-bg: #fdecea;
+      --sev-alta-bg: #fdf0e2;
+      --sev-media-bg: #faf5dc;
+      --sev-baja-bg: #e8f4ec;
+
+      --st-pendiente: #8a8e85;
+      --st-revision: #2563eb;
+      --st-resuelta: #3f8f5a;
+
+      --shadow: 0 1px 2px rgba(20, 22, 18, .05), 0 1px 1px rgba(20, 22, 18, .03);
+      --radius: 10px;
+      --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121411;
+        --surface: #1a1d19;
+        --surface-2: #20241f;
+        --border: #2f342d;
+        --text: #eceee8;
+        --text-2: #a9ada3;
+        --text-3: #767b71;
+        --focus: #6b9bff;
+        --sev-critica: #ff6b5e;
+        --sev-alta: #ff9a3d;
+        --sev-media: #e5c234;
+        --sev-baja: #5fbf7f;
+        --sev-critica-bg: #3a1a17;
+        --sev-alta-bg: #3a2614;
+        --sev-media-bg: #35300f;
+        --sev-baja-bg: #16301f;
+        --st-pendiente: #9ca096;
+        --st-revision: #6b9bff;
+        --st-resuelta: #5fbf7f;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    /* ---------- Encabezado ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar::before {
+      content: ""; display: block; height: 4px;
+      background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, var(--text) 12px 24px);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 8px; flex: none;
+      background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center; font-family: var(--mono); font-weight: 600;
+    }
+    .brand h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { margin: 0; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+    .live { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); font-family: var(--mono); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sev-baja); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sev-baja) 25%, transparent); }
+    .live-dot.error { background: var(--sev-critica); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sev-critica) 25%, transparent); }
+    .btn-icon {
+      border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px;
+      height: 32px; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    }
+    .btn-icon:hover { border-color: var(--text-3); }
+
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+
+    /* ---------- KPIs ---------- */
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-2); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi-value { font-family: var(--mono); font-size: 30px; font-weight: 600; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-value small { font-size: 14px; color: var(--text-3); font-weight: 500; margin-left: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .kpi.alerta { border-color: var(--sev-critica); }
+    .kpi.alerta::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--sev-critica); }
+    .kpi.alerta .kpi-value { color: var(--sev-critica); }
+
+    /* ---------- Layout principal ---------- */
+    .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .panel-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .panel-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
+    .panel-body { padding: 16px; }
+
+    /* ---------- Formulario ---------- */
+    .form-card { position: sticky; top: 84px; }
+    label.field-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-2); }
+    textarea {
+      width: 100%; min-height: 150px; resize: vertical; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); line-height: 1.45;
+    }
+    textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent); }
+    .form-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+    .btn-primary {
+      width: 100%; margin-top: 12px; height: 42px; border: 0; border-radius: 8px; cursor: pointer;
+      background: var(--accent); color: var(--accent-ink); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-primary:disabled { opacity: .6; cursor: progress; }
+    .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: girar .7s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .ejemplos { margin-top: 14px; }
+    .ejemplos p { font-size: 12px; color: var(--text-3); margin: 0 0 6px; }
+    .ejemplo {
+      display: block; width: 100%; text-align: left; font-size: 12.5px; color: var(--text-2);
+      background: transparent; border: 1px dashed var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; cursor: pointer;
+    }
+    .ejemplo:hover { border-color: var(--text-3); color: var(--text); }
+
+    .resultado { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface-2); font-size: 13px; }
+    .resultado h3 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .resultado dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
+    .resultado dt { color: var(--text-3); }
+    .resultado dd { margin: 0; }
+    .resultado .meta { margin-top: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
+
+    /* ---------- Filtros ---------- */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); align-items: center; }
+    .search { flex: 1 1 220px; position: relative; }
+    .search input {
+      width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+    }
+    .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+    select.filtro { height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; user-select: none; }
+    .toggle input { accent-color: var(--sev-critica); width: 16px; height: 16px; }
+    .conteo { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+
+    /* ---------- Lista de incidencias ---------- */
+    .lista { list-style: none; margin: 0; padding: 0; }
+    .item { border-bottom: 1px solid var(--border); position: relative; }
+    .item:last-child { border-bottom: 0; }
+    .item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--sev-color); }
+    .item.resuelta { opacity: .62; }
+    .item-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center;
+      padding: 12px 16px 12px 20px; cursor: pointer;
+    }
+    .item-row:hover { background: var(--surface-2); }
+    .item-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+    .item-equipo { font-weight: 600; font-size: 15px; margin: 2px 0; color: var(--text); }
+    .item-resumen { color: var(--text-2); font-size: 14px; }
+    .item-side { display: flex; align-items: center; gap: 8px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 600; font-family: var(--sans); white-space: nowrap;
+    }
+    .sev-Crítica { --sev-color: var(--sev-critica); --sev-bg: var(--sev-critica-bg); }
+    .sev-Alta    { --sev-color: var(--sev-alta);    --sev-bg: var(--sev-alta-bg); }
+    .sev-Media   { --sev-color: var(--sev-media);   --sev-bg: var(--sev-media-bg); }
+    .sev-Baja    { --sev-color: var(--sev-baja);    --sev-bg: var(--sev-baja-bg); }
+    .badge.sev { background: var(--sev-bg); color: var(--sev-color); }
+    .badge.paro { background: var(--sev-critica); color: #fff; letter-spacing: .03em; }
+    .badge.paro::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: parpadeo 1.2s ease-in-out infinite; }
+    .item.resuelta .badge.paro { animation: none; background: var(--text-3); }
+    .item.resuelta .badge.paro::before { animation: none; }
+    @keyframes parpadeo { 50% { opacity: .2; } }
+    .tag { color: var(--text-2); }
+
+    select.estado {
+      height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    select.estado[data-estado="Pendiente"] { color: var(--st-pendiente); }
+    select.estado[data-estado="En revisión"] { color: var(--st-revision); border-color: color-mix(in srgb, var(--st-revision) 45%, var(--border)); }
+    select.estado[data-estado="Resuelta"] { color: var(--st-resuelta); border-color: color-mix(in srgb, var(--st-resuelta) 45%, var(--border)); }
+    .chevron { color: var(--text-3); transition: transform .15s; }
+    .item.abierto .chevron { transform: rotate(180deg); }
+
+    .detalle { display: none; padding: 0 16px 16px 20px; }
+    .item.abierto .detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .bloque { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    .bloque h4 { margin: 0 0 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); font-weight: 600; }
+    .bloque p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .bloque.accion { border-left: 3px solid var(--accent); }
+
+    .vacio { padding: 48px 16px; text-align: center; color: var(--text-3); }
+    .vacio strong { display: block; color: var(--text-2); font-size: 15px; margin-bottom: 4px; }
+    .skeleton { height: 64px; margin: 10px 16px; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2)); background-size: 200% 100%; animation: brillo 1.2s infinite; }
+    @keyframes brillo { to { background-position: -200% 0; } }
+
+    /* ---------- Avisos ---------- */
+    .toast-zona { position: fixed; bottom: 16px; right: 16px; left: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 50; pointer-events: none; }
+    .toast {
+      pointer-events: auto; max-width: 380px; background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 8px;
+      font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); animation: entrar .2s ease-out;
+    }
+    .toast.error { background: var(--sev-critica); color: #fff; }
+    @keyframes entrar { from { transform: translateY(8px); opacity: 0; } }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ---------- Responsivo ---------- */
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+      .form-card { position: static; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .brand p, .live-texto, .btn-icon span { display: none; }
+      .brand h1 { font-size: 15px; }
+      .kpi-value { font-size: 24px; }
+      .item-row { grid-template-columns: 1fr; }
+      .item-side { justify-content: space-between; }
+      .item.abierto .detalle { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IC</div>
+        <div>
+          <h1>Panel de Incidencias</h1>
+          <p>Triaje automático de fallas en planta con IA</p>
+        </div>
+      </div>
+      <div class="live">
+        <span class="live-dot" id="liveDot" aria-hidden="true"></span>
+        <span class="live-texto" id="liveTexto">Conectando…</span>
+        <button class="btn-icon" id="btnRefrescar" type="button" title="Actualizar ahora">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPIs -->
+    <section class="kpis" aria-label="Indicadores operativos">
+      <article class="kpi">
+        <div class="kpi-label">Incidencias abiertas</div>
+        <div class="kpi-value" id="kpiAbiertas">—</div>
+        <div class="kpi-sub" id="kpiTotal">de — registradas</div>
+      </article>
+      <article class="kpi" id="kpiParosCard">
+        <div class="kpi-label">Paros de línea activos</div>
+        <div class="kpi-value" id="kpiParos">—</div>
+        <div class="kpi-sub">Producción detenida sin resolver</div>
+      </article>
+      <article class="kpi" id="kpiCriticasCard">
+        <div class="kpi-label">Críticas sin resolver</div>
+        <div class="kpi-value" id="kpiCriticas">—</div>
+        <div class="kpi-sub">Requieren atención inmediata</div>
+      </article>
+      <article class="kpi">
+        <div class="kpi-label">Latencia IA promedio</div>
+        <div class="kpi-value" id="kpiLatencia">—</div>
+        <div class="kpi-sub" id="kpiExito">Tasa de éxito —</div>
+      </article>
+    </section>
+
+    <div class="layout">
+      <!-- Nuevo reporte -->
+      <section class="panel form-card" aria-labelledby="tituloNuevo">
+        <div class="panel-head"><h2 id="tituloNuevo">Nuevo reporte de falla</h2></div>
+        <form class="panel-body" id="formReporte" novalidate>
+          <label class="field-label" for="txtReporte">Describe lo que ocurre, como lo dirías por radio</label>
+          <textarea id="txtReporte" maxlength="2000" placeholder="Ej.: La llenadora de la línea 2 se paró, huele a quemado en el motor principal y salta el térmico…" required></textarea>
+          <div class="form-foot">
+            <span>Ctrl + Enter para enviar</span>
+            <span id="contador">0 / 2000</span>
+          </div>
+          <button class="btn-primary" type="submit" id="btnEnviar">Clasificar con IA</button>
+
+          <div class="ejemplos">
+            <p>Ejemplos para probar:</p>
+            <button type="button" class="ejemplo">Banda transportadora de la línea 1 hace ruido metálico fuerte, sigue funcionando pero más lento.</button>
+            <button type="button" class="ejemplo">Se fue la luz en el tablero de la línea 3, todo parado, hay olor a quemado.</button>
+            <button type="button" class="ejemplo">Operador se lastimó la mano con la guarda abierta de la prensa hidráulica.</button>
+          </div>
+
+          <div id="resultado" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <!-- Listado -->
+      <section class="panel" aria-labelledby="tituloLista">
+        <div class="panel-head">
+          <h2 id="tituloLista">Gestiones registradas</h2>
+          <span class="conteo" id="conteo"></span>
+        </div>
+
+        <div class="toolbar">
+          <div class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <label for="fBuscar" class="sr-only">Buscar</label>
+            <input id="fBuscar" type="search" placeholder="Buscar equipo, resumen o reporte…" />
+          </div>
+          <label for="fEstado" class="sr-only">Estado</label>
+          <select id="fEstado" class="filtro">
+            <option value="">Todos los estados</option>
+            <option value="abiertas">Abiertas (sin resolver)</option>
+            <option>Pendiente</option>
+            <option>En revisión</option>
+            <option>Resuelta</option>
+          </select>
+          <label for="fLinea" class="sr-only">Línea</label>
+          <select id="fLinea" class="filtro">
+            <option value="">Todas las líneas</option>
+          </select>
+          <div class="chips" role="group" aria-label="Filtrar por severidad" id="chipsSev">
+            <button type="button" class="chip" data-sev="" aria-pressed="true">Todas</button>
+            <button type="button" class="chip sev-Crítica" data-sev="Crítica" aria-pressed="false"><span class="dot" style="background:var(--sev-color)"></span>Crítica</button>
+            <button type="button" class="chip sev-Alta" data-sev="Alta" aria-pressed="false"><span class="dot" style="background:var(--sev-color)"></span>Alta</button>
+            <button type="button" class="chip sev-Media" data-sev="Media" aria-pressed="false"><span class="dot" style="background:var(--sev-color)"></span>Media</button>
+            <button type="button" class="chip sev-Baja" data-sev="Baja" aria-pressed="false"><span class="dot" style="background:var(--sev-color)"></span>Baja</button>
+          </div>
+          <label class="toggle"><input type="checkbox" id="fParos" /> Solo paros</label>
+        </div>
+
+        <ul class="lista" id="lista">
+          <li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-zona" id="toasts" aria-live="assertive"></div>
+
+  <script>
+    const ESTADOS = ['Pendiente', 'En revisión', 'Resuelta'];
+    const REFRESCO_MS = 30000;
+
+    const estado = {
+      incidencias: [],
+      abiertos: new Set(),          // ids con el detalle expandido
+      filtros: { texto: '', estado: '', linea: '', sev: '', paros: false }
+    };
+
+    const $ = (sel) => document.querySelector(sel);
+
+    // Evita inyección de HTML: todo texto que viene de la BD o de la IA pasa por aquí.
+    function esc(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // SQLite guarda CURRENT_TIMESTAMP en UTC sin zona: lo marcamos como UTC.
+    function parseFecha(s) {
+      if (!s) return null;
+      const d = new Date(s.replace(' ', 'T') + 'Z');
+      return isNaN(d) ? null : d;
+    }
+
+    function hace(fecha) {
+      if (!fecha) return '';
+      const seg = Math.round((Date.now() - fecha.getTime()) / 1000);
+      if (seg < 60) return 'hace un momento';
+      const min = Math.round(seg / 60);
+      if (min < 60) return `hace ${min} min`;
+      const h = Math.round(min / 60);
+      if (h < 24) return `hace ${h} h`;
+      return fecha.toLocaleDateString('es', { day: '2-digit', month: 'short' });
+    }
+
+    function toast(mensaje, tipo = '') {
+      const el = document.createElement('div');
+      el.className = `toast ${tipo}`;
+      el.textContent = mensaje;
+      $('#toasts').appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    }
+
+    async function api(url, opciones = {}) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opciones });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+      return data;
+    }
+
+    function setConexion(ok) {
+      $('#liveDot').classList.toggle('error', !ok);
+      $('#liveTexto').textContent = ok
+        ? `Actualizado ${new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+        : 'Sin conexión con el servidor';
+    }
+
+    // ---------- Carga de datos ----------
+    async function cargarTodo() {
+      try {
+        const [incidencias, kpis] = await Promise.all([api('/api/incidencias'), api('/api/kpis')]);
+        estado.incidencias = incidencias;
+        pintarKpis(kpis);
+        pintarFiltroLineas();
+        pintarLista();
+        setConexion(true);
+      } catch (e) {
+        setConexion(false);
+        if (!estado.incidencias.length) {
+          $('#lista').innerHTML = `<li class="vacio"><strong>No se pudieron cargar las incidencias</strong>${esc(e.message)}</li>`;
+        }
+      }
+    }
+
+    async function refrescarKpis() {
+      try { pintarKpis(await api('/api/kpis')); } catch { /* se reintenta en el próximo ciclo */ }
+    }
+
+    // ---------- KPIs ----------
+    function pintarKpis(k) {
+      $('#kpiAbiertas').textContent = k.abiertas ?? 0;
+      $('#kpiTotal').textContent = `de ${k.total ?? 0} registradas`;
+      $('#kpiParos').textContent = k.paros_activos ?? 0;
+      $('#kpiCriticas').textContent = k.criticas_abiertas ?? 0;
+      $('#kpiParosCard').classList.toggle('alerta', k.paros_activos > 0);
+      $('#kpiCriticasCard').classList.toggle('alerta', k.criticas_abiertas > 0);
+
+      if (k.latencia_promedio_ms == null) {
+        $('#kpiLatencia').innerHTML = '—';
+      } else {
+        const ms = Number(k.latencia_promedio_ms);
+        $('#kpiLatencia').innerHTML = ms >= 1000
+          ? `${(ms / 1000).toFixed(1)}<small>s</small>`
+          : `${ms}<small>ms</small>`;
+      }
+      const tasa = k.llamadas_ia ? Math.round((k.llamadas_exitosas / k.llamadas_ia) * 100) : null;
+      $('#kpiExito').textContent = tasa == null
+        ? 'Sin llamadas a la IA aún'
+        : `Éxito ${tasa}% · ${k.llamadas_ia} llamadas`;
+    }
+
+    // ---------- Filtros ----------
+    function pintarFiltroLineas() {
+      const sel = $('#fLinea');
+      const actual = sel.value;
+      const lineas = [...new Set(estado.incidencias.map((i) => i.linea_produccion))].sort();
+      sel.innerHTML = '<option value="">Todas las líneas</option>' +
+        lineas.map((l) => `<option ${l === actual ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    }
+
+    function filtrar() {
+      const f = estado.filtros;
+      const texto = f.texto.toLowerCase();
+      return estado.incidencias.filter((i) => {
+        if (f.sev && i.severidad !== f.sev) return false;
+        if (f.linea && i.linea_produccion !== f.linea) return false;
+        if (f.paros && !i.linea_detenida) return false;
+        if (f.estado === 'abiertas' && i.estado === 'Resuelta') return false;
+        if (f.estado && f.estado !== 'abiertas' && i.estado !== f.estado) return false;
+        if (texto) {
+          const campos = [i.equipo, i.resumen_tecnico, i.reporte_original, i.categoria, i.linea_produccion, `#${i.id}`, `#${String(i.id).padStart(4, '0')}`];
+          if (!campos.some((c) => String(c).toLowerCase().includes(texto))) return false;
+        }
+        return true;
+      });
+    }
+
+    // ---------- Lista ----------
+    function pintarLista() {
+      const visibles = filtrar();
+      const total = estado.incidencias.length;
+      $('#conteo').textContent = visibles.length === total ? `${total} en total` : `${visibles.length} de ${total}`;
+
+      if (!total) {
+        $('#lista').innerHTML = `<li class="vacio"><strong>Aún no hay incidencias registradas</strong>Envía el primer reporte desde el formulario de la izquierda.</li>`;
+        return;
+      }
+      if (!visibles.length) {
+        $('#lista').innerHTML = `<li class="vacio"><strong>Ninguna incidencia coincide con los filtros</strong>Prueba con otra búsqueda o limpia los filtros.</li>`;
+        return;
+      }
+
+      $('#lista').innerHTML = visibles.map(itemHtml).join('');
+    }
+
+    function itemHtml(i) {
+      const fecha = parseFecha(i.creado_en);
+      const abierto = estado.abiertos.has(i.id);
+      const resuelta = i.estado === 'Resuelta';
+      return `
+        <li class="item sev-${esc(i.severidad)} ${abierto ? 'abierto' : ''} ${resuelta ? 'resuelta' : ''}" data-id="${i.id}">
+          <div class="item-row" role="button" tabindex="0" aria-expanded="${abierto}">
+            <div>
+              <div class="item-top">
+                <span>#${String(i.id).padStart(4, '0')}</span>
+                <span title="${fecha ? esc(fecha.toLocaleString('es')) : ''}">${esc(hace(fecha))}</span>
+                <span class="badge sev">${esc(i.severidad)}</span>
+                ${i.linea_detenida ? '<span class="badge paro">LÍNEA DETENIDA</span>' : ''}
+              </div>
+              <div class="item-equipo">${esc(i.equipo)}</div>
+              <div class="item-resumen">
+                <span class="tag">${esc(i.linea_produccion)} · ${esc(i.categoria)}</span> — ${esc(i.resumen_tecnico)}
+              </div>
+            </div>
+            <div class="item-side">
+              <label class="sr-only" for="est-${i.id}">Estado de la incidencia ${i.id}</label>
+              <select class="estado" id="est-${i.id}" data-estado="${esc(i.estado)}">
+                ${ESTADOS.map((e) => `<option ${e === i.estado ? 'selected' : ''}>${e}</option>`).join('')}
+              </select>
+              <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+          <div class="detalle">
+            <div class="bloque">
+              <h4>Reporte original del supervisor</h4>
+              <p>${esc(i.reporte_original)}</p>
+            </div>
+            <div class="bloque accion">
+              <h4>Acción sugerida por la IA</h4>
+              <p>${esc(i.accion_sugerida)}</p>
+            </div>
+          </div>
+        </li>`;
+    }
+
+    async function cambiarEstado(id, nuevo, select) {
+      const inc = estado.incidencias.find((i) => i.id === id);
+      const anterior = inc.estado;
+      inc.estado = nuevo;               // actualización optimista
+      pintarLista();
+      try {
+        await api(`/api/incidencias/${id}`, { method: 'PATCH', body: JSON.stringify({ estado: nuevo }) });
+        toast(`Incidencia #${id} → ${nuevo}`);
+        refrescarKpis();
+      } catch (e) {
+        inc.estado = anterior;
+        pintarLista();
+        toast(`No se pudo actualizar: ${e.message}`, 'error');
+      }
+    }
+
+    // ---------- Nuevo reporte ----------
+    async function enviarReporte(ev) {
+      ev.preventDefault();
+      const txt = $('#txtReporte');
+      const reporte = txt.value.trim();
+      if (!reporte) {
+        toast('Escribe el reporte antes de enviarlo.', 'error');
+        txt.focus();
+        return;
+      }
+
+      const btn = $('#btnEnviar');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Clasificando… <span id="segundos">0 s</span>';
+      $('#resultado').innerHTML = '';
+      const inicio = Date.now();
+      const reloj = setInterval(() => {
+        const el = $('#segundos');
+        if (el) el.textContent = `${Math.floor((Date.now() - inicio) / 1000)} s`;
+      }, 1000);
+
+      try {
+        const r = await api('/api/incidencias/procesar', { method: 'POST', body: JSON.stringify({ reporte }) });
+        txt.value = '';
+        actualizarContador();
+        $('#resultado').innerHTML = `
+          <div class="resultado sev-${esc(r.severidad)}">
+            <h3>Incidencia #${String(r.id).padStart(4, '0')} registrada <span class="badge sev">${esc(r.severidad)}</span></h3>
+            <dl>
+              <dt>Equipo</dt><dd>${esc(r.equipo)}</dd>
+              <dt>Línea</dt><dd>${esc(r.linea_produccion)}${r.linea_detenida ? ' · <strong style="color:var(--sev-critica)">detenida</strong>' : ''}</dd>
+              <dt>Categoría</dt><dd>${esc(r.categoria)}</dd>
+              <dt>Acción</dt><dd>${esc(r.accion_sugerida)}</dd>
+            </dl>
+            <div class="meta">${esc(r.auditoria.modelo)} · ${r.auditoria.latenciaMs} ms · ${r.auditoria.tokensUsados} tokens${r.auditoria.reintentos ? ' · vía modelo de respaldo' : ''}</div>
+          </div>`;
+        await cargarTodo();
+      } catch (e) {
+        toast(e.message, 'error');
+        refrescarKpis();   // el fallo también queda registrado en logs_ia
+      } finally {
+        clearInterval(reloj);
+        btn.disabled = false;
+        btn.textContent = 'Clasificar con IA';
+      }
+    }
+
+    function actualizarContador() {
+      $('#contador').textContent = `${$('#txtReporte').value.length} / 2000`;
+    }
+
+    // ---------- Eventos ----------
+    $('#formReporte').addEventListener('submit', enviarReporte);
+    $('#txtReporte').addEventListener('input', actualizarContador);
+    $('#txtReporte').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#formReporte').requestSubmit();
+    });
+    document.querySelectorAll('.ejemplo').forEach((b) => b.addEventListener('click', () => {
+      $('#txtReporte').value = b.textContent.trim();
+      actualizarContador();
+      $('#txtReporte').focus();
+    }));
+
+    $('#fBuscar').addEventListener('input', (e) => { estado.filtros.texto = e.target.value.trim(); pintarLista(); });
+    $('#fEstado').addEventListener('change', (e) => { estado.filtros.estado = e.target.value; pintarLista(); });
+    $('#fLinea').addEventListener('change', (e) => { estado.filtros.linea = e.target.value; pintarLista(); });
+    $('#fParos').addEventListener('change', (e) => { estado.filtros.paros = e.target.checked; pintarLista(); });
+    $('#chipsSev').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      estado.filtros.sev = chip.dataset.sev;
+      document.querySelectorAll('#chipsSev .chip').forEach((c) => c.setAttribute('aria-pressed', c === chip));
+      pintarLista();
+    });
+
+    // Delegación: expandir detalle y cambiar estado
+    const lista = $('#lista');
+    function alternar(fila) {
+      const id = Number(fila.closest('.item').dataset.id);
+      estado.abiertos.has(id) ? estado.abiertos.delete(id) : estado.abiertos.add(id);
+      fila.closest('.item').classList.toggle('abierto');
+      fila.setAttribute('aria-expanded', estado.abiertos.has(id));
+    }
+    lista.addEventListener('click', (e) => {
+      if (e.target.closest('select, label')) return;
+      const fila = e.target.closest('.item-row');
+      if (fila) alternar(fila);
+    });
+    lista.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('item-row')) {
+        e.preventDefault();
+        alternar(e.target);
+      }
+    });
+    lista.addEventListener('change', (e) => {
+      if (!e.target.matches('select.estado')) return;
+      const id = Number(e.target.closest('.item').dataset.id);
+      cambiarEstado(id, e.target.value, e.target);
+    });
+
+    $('#btnRefrescar').addEventListener('click', cargarTodo);
+
+    // Refresco automático (sin interrumpir si el usuario está editando un estado)
+    setInterval(() => {
+      if (document.hidden || document.activeElement?.matches('select.estado')) return;
+      cargarTodo();
+    }, REFRESCO_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cargarTodo(); });
+
+    cargarTodo();
+  </script>
+</body>
+</html>
